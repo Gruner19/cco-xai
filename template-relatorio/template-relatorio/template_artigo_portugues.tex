@@ -1,0 +1,322 @@
+\documentclass[11pt, a4paper]{article}
+
+% --- PACOTES PRINCIPAIS ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{geometry}
+\geometry{a4paper, top=2.5cm, bottom=2.5cm, left=2.0cm, right=2.0cm}
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+% --- CORES INSTITUCIONAIS UFOP ---
+\definecolor{ufopred}{RGB}{140, 29, 36}
+\definecolor{deepnavy}{RGB}{20, 35, 60}
+\definecolor{lightgray}{RGB}{245, 247, 250}
+\definecolor{darkslate}{RGB}{30, 40, 50}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=ufopred,
+  citecolor=deepnavy,
+  urlcolor=ufopred,
+}
+
+% --- CONFIGURAÇÃO DE CABEÇALHO E RODAPÉ ---
+\pagestyle{fancy}
+\fancyhf{}
+\setlength{\headheight}{14pt}
+\rhead{\textcolor{darkslate}{\small \textbf{Plataforma CCO/UFOP} --- Inteligência Artificial Explicável}}
+\lhead{\textcolor{darkslate}{\small Modelagem Preditiva Vascular}}
+\cfoot{\thepage}
+
+\tcbuselibrary{skins, breakable}
+
+\begin{document}
+
+% --- TÍTULO E AUTORES ---
+\begin{center}
+  {\LARGE \bfseries \textcolor{ufopred}{Modelagem Preditiva e Explicabilidade em Árvores Arteriais Sintéticas:\\ Análise Comparativa de Algoritmos sob o Método CCO}}\\[0.4cm]
+  {\large \textbf{Gruner Antonio Sánchez Morales}}\\[0.2cm]
+  {\small Orientador: Prof. Rafael Alves Bonfim de Queiroz}\\[0.1cm]
+  {\small Departamento de Computação (DECOM) --- Universidade Federal de Ouro Preto (UFOP)\\[0.1cm]
+  \texttt{gruner.morales@decom.ufop.br}}\\[0.4cm]
+\end{center}
+
+% --- CAIXA DE RESUMO E PALAVRAS-CHAVE ---
+\begin{tcolorbox}[colback=lightgray, colframe=deepnavy, arc=3pt, title=\textbf{RESUMO}, fonttitle=\bfseries]
+\small
+\textbf{Contexto:} A simulação computacional de leitos vasculares pelo método \emph{Constrained Constructive Optimization} (CCO) gera árvores arteriais sintéticas que minimizam o volume intravascular e a dissipação de energia sob leis hemodinâmicas. Compreender a sensibilidade das propriedades macroscópicas da rede vascular às condições de contorno é essencial para a síntese hemodinâmica não invasiva.
+
+\textbf{Objetivo:} Investigar e contrastar o desempenho de algoritmos de aprendizado de máquina na aproximação das funções $V_{\rm intra} = f(\Delta P, \gamma, Q_{\rm perf}, N_{\rm term})$ e $r_{\rm root} = f(\Delta P, \gamma, Q_{\rm perf}, N_{\rm term})$, avaliando a capacidade de generalização de modelos interpretáveis e de alta complexidade em configurações experimentais não observadas.
+
+\textbf{Metodologia:} A partir de um conjunto de 500 árvores (100 configurações experimentais com 5 sementes estocásticas cada), aplicou-se uma validação agrupada estrita (\emph{GroupShuffleSplit}, 80\% treino e 20\% teste, \texttt{random\_state=42}) por configuração para evitar vazamento de dados. Foram treinados cinco regressores: Dummy (baseline), Regressão Linear, Árvore de Decisão, Random Forest e XGBoost; os modelos não lineares tiveram hiperparâmetros ajustados por validação cruzada agrupada (\emph{GroupKFold}, 5 folds).
+
+\textbf{Resultados:} A Regressão Linear apresentou alta consistência e generalização ($R^2 = 0{,}9436$ no teste para volume e $R^2 = 0{,}9495$ para raio proximal), refletindo a suavidade global das leis de Poiseuille e Murray. Entre os modelos não lineares, o XGBoost foi o melhor ($R^2 = 0{,}8462$ para volume; $R^2 = 0{,}9543$ e ${\rm MAE} = 0{,}0522$\,mm para raio), superando a Árvore de Decisão ($R^2 = 0{,}6540$) e o Random Forest ($R^2 = 0{,}7410$) no volume. Ainda que a Regressão Linear lidere o volume, o XGBoost foi selecionado para a Parte II por ser o melhor \emph{ensemble} e atender ao requisito de explicabilidade sobre um modelo de maior complexidade.
+
+\textbf{Conclusão:} A modelagem tabular reproduz com alta acurácia as grandezas vasculares sintéticas. A Regressão Linear e o XGBoost demonstraram robustez superior; a primeira lidera o volume, enquanto o XGBoost é o melhor modelo baseado em árvore e o melhor no raio. O XGBoost foi selecionado para a investigação de explicabilidade pós-hoc (SHAP e LIME) na Parte II por atender ao requisito de um modelo de \emph{ensemble} e permitir contrastar explicações com a base linear.
+
+\vspace{0.2cm}
+\textbf{Palavras-Chave:} Modelagem Vascular; Método CCO; Inteligência Artificial Explicável; Regressão Tabular; Lei de Murray; Generalização Agrupada.
+\end{tcolorbox}
+
+\vspace{0.3cm}
+
+% --- SEÇÃO 1: INTRODUÇÃO ---
+\section{Introdução}
+A modelagem hemodinâmica e a cirurgia assistida por computador requerem modelos geométricos precisos da vasculatura arterial. Imagens médicas \emph{in vivo} apresentam limites de resolução espacial que impedem a reconstrução direta da microcirculação distal. Nesse contexto, a \textbf{Plataforma CCO/UFOP} emprega o método \emph{Constrained Constructive Optimization} (CCO) \cite{schreiner1993}, o qual gera redes arteriais sintéticas de forma construtiva e estocástica, minimizando o volume total do vaso e a resistência hemodinâmica sob restrições fisiológicas.
+
+Cada realização do CCO depende de quatro parâmetros fundamentais: a queda de pressão hidrostática arterial ($\Delta P$), o expoente de bifurcação da Lei de Murray \cite{murray1926} ($\gamma$), a vazão volumétrica de perfusão total ($Q_{\rm perf}$) e o número de segmentos terminais periféricos ($N_{\rm term}$). A questão científica central deste estudo consiste em determinar:
+\begin{quote}
+\emph{Como os parâmetros de entrada do CCO se relacionam com o volume intravascular total ($V_{\rm intra}$) e o raio proximal da raiz ($r_{\rm root}$), e em que medida diferentes famílias de modelos preditivos capturam essas relações sem incorrer em sobreajuste sobre realizações estocásticas particulares?}
+\end{quote}
+
+Este artigo reporta os resultados da \textbf{Parte I} do Projeto Integrador, cobrindo a análise exploratória (EDA), a caracterização da variabilidade entre sementes, o protocolo de divisão agrupada para prevenção de vazamento de dados (\emph{data leakage}), o ajuste de hiperparâmetros e a comparação quantitativa de cinco arquiteturas de aprendizado de máquina.
+
+% --- SEÇÃO 2: ANÁLISE EXPLORATÓRIA DOS DADOS (EDA) ---
+\section{Entendimento e Análise Exploratória dos Dados (EDA)}
+
+O conjunto experimental fornecido compreende $N = 500$ árvores arteriais sintéticas geradas em 100 configurações físicas distintas, cada qual simulada sob cinco sementes aleatórias de crescimento estocástico ($seed \in \{1, 2, 3, 4, 5\}$). As variáveis sob escopo preditivo dividem-se em:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Entradas preditoras ($X$):} $\Delta P$ (mmHg), $\gamma$ (adimensional), $Q_{\rm perf}$ (mL/min) e $N_{\rm term}$ (contagem inteira).
+  \item \textbf{Alvos de regressão ($y$):} Volume intravascular total $V_{\rm intra}$ (mm$^3$) e raio proximal do segmento raiz $r_{\rm root}$ (mm).
+\end{itemize}
+
+A integridade do banco de dados foi validada computacionalmente: não foram detectados registros nulos ou instâncias duplicadas. A Tabela~\ref{tab:descritivas} apresenta as estatísticas descritivas para as grandezas do estudo.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Estatísticas descritivas das variáveis de entrada e alvos de regressão ($N = 500$).}
+  \label{tab:descritivas}
+  \begin{tabular}{lcccccc}
+    \toprule
+    \textbf{Variável} & \textbf{Unidade} & \textbf{Média} & \textbf{Desv. Padrão} & \textbf{Mínimo} & \textbf{Mediana} & \textbf{Máximo} \\
+    \midrule
+    $\Delta P$ & mmHg & 30.01 & 5.73 & 20.04 & 29.96 & 39.88 \\
+    $\gamma$ & adm & 2.55 & 0.26 & 2.10 & 2.55 & 3.00 \\
+    $Q_{\rm perf}$ & mL/min & 502.60 & 115.53 & 305.61 & 502.41 & 699.21 \\
+    $N_{\rm term}$ & unid. & 202.25 & 64.20 & 100 & 200 & 300 \\
+    \midrule
+    $V_{\rm intra}$ & mm$^3$ & 624.66 & 116.43 & 379.04 & 607.93 & 1062.34 \\
+    $r_{\rm root}$ & mm & 1.559 & 0.284 & 1.064 & 1.508 & 2.325 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{figuras/histogramas_variaveis.png}
+  \caption{Distribuição empírica e curvas de densidade estimada (KDE) para as variáveis de entrada e saída.}
+  \label{fig:histogramas}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.84\textwidth]{figuras/dispersao_compacta.png}
+  \caption{Dispersões selecionadas entre variáveis de entrada e alvos: $Q_{\rm perf}$ e $N_{\rm term}$ versus $V_{\rm intra}$; $\gamma$ versus $r_{\rm root}$; e $\Delta P$ versus $V_{\rm intra}$.}
+  \label{fig:dispersao}
+\end{figure}
+
+A Figura~\ref{fig:histogramas} ilustra as distribuições observadas. Os parâmetros de entrada cobrem o domínio operacional sem concentrações extremas. Os diagramas de dispersão da Figura~\ref{fig:dispersao} complementam essa caracterização: $Q_{\rm perf}$ e $N_{\rm term}$ tendem a aumentar $V_{\rm intra}$, enquanto $\gamma$ domina a redução de $r_{\rm root}$. A Figura~\ref{fig:correlacao} apresenta a matriz de correlação linear de Pearson, que revela padrões distintos para os dois alvos:
+\begin{itemize}[leftmargin=*]
+  \item $V_{\rm intra}$ associa-se positivamente a $Q_{\rm perf}$ ($r = 0{,}61$) e a $N_{\rm term}$ ($r = 0{,}40$), e negativamente a $\Delta P$ ($r = -0{,}52$) e a $\gamma$ ($r = -0{,}39$).
+  \item $r_{\rm root}$ é dominado por $\gamma$ ($r = -0{,}88$), com associações mais fracas com $Q_{\rm perf}$ ($r = 0{,}32$), $\Delta P$ ($r = -0{,}23$) e $N_{\rm term}$ ($r = 0{,}20$).
+\end{itemize}
+Essas correlações descrevem tendências do gerador CCO no domínio amostrado e não implicam causalidade. A presença de relações não lineares e de dependências entre as entradas motiva a comparação com modelos de árvore e \emph{ensembles} na Seção~\ref{sec:resultados}.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/correlacao_heatmap.png}
+    \caption{Matriz de correlação linear de Pearson ($r$).}
+    \label{fig:correlacao}
+  \end{minipage}\hfill
+  \begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/comparacao_configuracoes.png}
+    \caption{\raggedright Variabilidade estocástica intra-configuração (sementes).}
+    \label{fig:var_sementes}
+  \end{minipage}
+\end{figure}
+
+\subsection{Variabilidade Estocástica entre Sementes}
+A Figura~\ref{fig:var_sementes} avalia o comportamento de quatro configurações selecionadas (ids 1, 25, 50 e 75). Observa-se que a variabilidade provocada pelas sementes aleatórias na geometria final é significativamente menor do que as discrepâncias entre configurações distintas: o coeficiente de variação (CV) intra-configuração médio é de $1{,}18\%$ para $V_{\rm intra}$ e $0{,}19\%$ para $r_{\rm root}$. Essa constatação reforça que o macrocomportamento arterial é predominantemente governado pelos parâmetros físicos de entrada, atuando as sementes como ruído estocástico estrutural.
+
+% --- SEÇÃO 3: METODOLOGIA DE MODELAGEM PREDITIVA ---
+\section{Metodologia e Protocolo de Modelagem Preditiva}
+
+\subsection{Prevenção de Vazamento e Particionamento Agrupado}
+Uma exigência metodológica central é evitar o vazamento de informação decorrente das múltiplas sementes de uma mesma configuração. Uma partição aleatória ingênua distribuiria sementes irmãs entre treino e teste, inflando artificialmente as métricas de generalização.
+
+Adotou-se o particionamento via \texttt{GroupShuffleSplit}, com \texttt{test\_size=0,2} e \texttt{random\_state=42}. A coluna \texttt{id\_configuracao} foi usada como grupo, garantindo que as cinco sementes de cada configuração permanecessem no mesmo conjunto:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Conjunto de Desenvolvimento (Treino):} 80 configurações (400 árvores, 80\%).
+  \item \textbf{Conjunto de Teste Final:} 20 configurações (100 árvores, 20\%), mantido intocado até a avaliação.
+\end{itemize}
+
+\subsection{Algoritmos e Procedimento de Otimização}
+Para cada um dos dois alvos, foram construídos e comparados cinco regressores:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{DummyRegressor:} Preditor de referência ingênuo fundamentado na média amostral dos dados de treino.
+  \item \textbf{LinearRegression:} Modelo linear clássico com coeficientes obtidos por mínimos quadrados ordinários (OLS).
+  \item \textbf{DecisionTreeRegressor:} Modelo intrinsecamente interpretável com particionamento ortogonal recursivo.
+  \item \textbf{RandomForestRegressor:} Comitê de árvores baseado em \emph{bagging} com amostragem aleatória de atributos.
+  \item \textbf{XGBRegressor (XGBoost):} Algoritmo de \emph{gradient boosting} otimizado de segunda ordem \cite{chen2016}.
+\end{enumerate}
+
+O ajuste de hiperparâmetros foi realizado estritamente dentro do conjunto de desenvolvimento mediante validação cruzada agrupada (\texttt{GroupKFold}, $k=5$), minimizando o Erro Médio Absoluto (${\rm MAE}$). A Árvore de Decisão foi ajustada por \texttt{GridSearchCV}; Random Forest e XGBoost, por \texttt{RandomizedSearchCV} (\texttt{n\_iter=20}). Todas as rotinas estocásticas usaram \texttt{random\_state=42}. A Tabela~\ref{tab:hiperparametros} sumariza os melhores hiperparâmetros identificados para cada modelo e alvo.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Melhores hiperparâmetros encontrados via validação cruzada agrupada ($k=5$).}
+  \label{tab:hiperparametros}
+  \begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Modelo} & \textbf{Alvo: $V_{\rm intra}$ (Volume)} & \textbf{Alvo: $r_{\rm root}$ (Raio Raiz)} \\
+    \midrule
+    \textbf{Árvore de Decisão} & \texttt{max\_depth = 7} & \texttt{max\_depth = 15} \\
+    \textbf{Random Forest} & \texttt{n\_estimators = 300}, \texttt{max\_depth = 10}, \texttt{min\_samples\_leaf = 2} & \texttt{n\_estimators = 100}, \texttt{max\_depth = None}, \texttt{min\_samples\_leaf = 5} \\
+    \textbf{XGBoost} & \texttt{n\_estimators = 100}, \texttt{max\_depth = 3}, \texttt{learning\_rate = 0.1}, \texttt{subsample = 1.0} & \texttt{n\_estimators = 100}, \texttt{max\_depth = 3}, \texttt{learning\_rate = 0.1}, \texttt{subsample = 1.0} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% --- SEÇÃO 4: RESULTADOS E DISCUSSÃO ---
+\section{Resultados e Discussão de Generalização}\label{sec:resultados}
+
+A Tabela~\ref{tab:metricas} detalha os valores consolidados de Erro Médio Absoluto (MAE), Raiz do Erro Quadrático Médio (RMSE) e Coeficiente de Determinação ($R^2$) obtidos nos conjuntos de treino e teste.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Métricas comparativas de desempenho nos conjuntos de Treino ($N=400$) e Teste ($N=100$).}
+  \label{tab:metricas}
+  \begin{tabular}{llccccc}
+    \toprule
+    \textbf{Target} & \textbf{Modelo} & \textbf{MAE Treino} & \textbf{MAE Teste} & \textbf{RMSE Teste} & \textbf{$R^2$ Treino} & \textbf{$R^2$ Teste} \\
+    \midrule
+    $V_{\rm intra}$ (mm$^3$) & Dummy & 94.27 & 98.21 & 121.35 & 0.0000 & -0.0158 \\
+    & Regressão Linear & 19.76 & \textbf{23.09} & \textbf{28.59} & 0.9510 & \textbf{0.9436} \\
+    & Árvore de Decisão & 8.36 & 57.02 & 70.82 & 0.9892 & 0.6540 \\
+    & Random Forest & 5.66 & 48.89 & 61.27 & 0.9959 & 0.7410 \\
+    & XGBoost & 6.26 & \textbf{37.53} & \textbf{47.22} & 0.9953 & \textbf{0.8462} \\
+    \midrule
+    $r_{\rm root}$ (mm) & Dummy & 0.2312 & 0.2659 & 0.3114 & 0.0000 & -0.0042 \\
+    & Regressão Linear & 0.0447 & 0.0562 & 0.0698 & 0.9608 & 0.9495 \\
+    & Árvore de Decisão & 0.0022 & 0.1158 & 0.1343 & 0.9999 & 0.8131 \\
+    & Random Forest & 0.0171 & 0.0835 & 0.1019 & 0.9930 & 0.8925 \\
+    & XGBoost & 0.0042 & \textbf{0.0522} & \textbf{0.0665} & 0.9996 & \textbf{0.9543} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figuras/comparacao_r2_modelos.png}
+  \caption{Comparação do Coeficiente de Determinação ($R^2$) no conjunto de teste para ambos os alvos.}
+  \label{fig:comp_r2}
+\end{figure}
+
+\subsection{Análise Crítica dos Resultados}
+A análise comparativa revela aspectos científicos de grande relevância:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{A Surpreendente Força da Regressão Linear:} A Regressão Linear exibiu um comportamento preditivo exemplar ($R^2 = 0{,}9436$ no teste para $V_{\rm intra}$ e $0{,}9495$ para $r_{\rm root}$), com diferença irrisória entre treino e teste. A explicação física reside na natureza da equação de Poiseuille ($\Delta P = Q \cdot R_{\rm hid}$) e na minimização volumétrica estrita imposta pelo CCO: o relacionamento entre as grandezas hemodinâmicas médias globais varia suavemente no hipervolume dos parâmetros operacionais.
+  
+  \item \textbf{A Fragilidade de Árvores Individuais na Generalização Agrupada:} A Árvore de Decisão apresentou o fenômeno clássico de \emph{overfitting} estrutural: atingiu $R^2 = 0{,}9892$ em treino, mas caiu para $R^2 = 0{,}6540$ no teste de volume. Como as partições ortogonais aproximam funções contínuas por patamares discretos (funções escada), o algoritmo tem dificuldade de generalizar para configurações físicas não contempladas nos nós folhas de treino.
+  
+  \item \textbf{Eficácia dos Ensembles (Random Forest e XGBoost):} O Random Forest suaviza essa limitação ao calcular a média de 300 estimadores ($R^2 = 0{,}7410$ no teste de volume), mas é superado pelo \textbf{XGBoost} ($R^2 = 0{,}8462$ para volume e $R^2 = 0{,}9543$ para raio proximal). O ajuste sequencial de resíduos com regularização permitiu ao XGBoost aprender declividades locais e curvas suaves, alcançando o menor erro do estudo para o raio raiz (${\rm MAE} = 0{,}0522$\,mm). Assim, o XGBoost é o melhor modelo baseado em árvore e aproxima-se da Regressão Linear no volume, embora esta última permaneça superior nesse alvo.
+\end{enumerate}
+
+\subsection{Dispersão de Observados vs. Previstos e Análise de Resíduos}
+A Figura~\ref{fig:obs_pred} apresenta a dispersão de valores observados versus previstos no conjunto de teste para os cinco modelos. A proximidade em relação à diagonal ideal confirma a precisão das estimativas; a Regressão Linear e o XGBoost são os que mais se aproximam da identidade, enquanto a Árvore de Decisão e o Random Forest exibem maior dispersão.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{figuras/obs_vs_pred_volume_mm3.png}
+  \caption{Valores observados vs. previstos no conjunto de teste para o alvo $V_{\rm intra}$ (mm$^3$).}
+  \label{fig:obs_pred}
+\end{figure}
+
+A análise de resíduos (Figura~\ref{fig:residuos}) permite comparar os cinco modelos. Os resíduos da Regressão Linear e do XGBoost encontram-se centrados em torno de zero, com distribuição aproximadamente normal e sem tendências heterocedásticas pronunciadas ao longo da faixa de valores previstos; a Árvore de Decisão e o Random Forest apresentam maior dispersão. O Anexo~\ref{app:raio} reproduz os diagnósticos equivalentes para $r_{\rm root}$.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{figuras/residuos_volume_mm3.png}
+  \caption{Diagnóstico de resíduos (dispersão vs. valor previsto e histograma de densidade) para $V_{\rm intra}$.}
+  \label{fig:residuos}
+\end{figure}
+
+\subsection{Limitações do Estudo}
+O estudo possui limitações que delimitam o alcance das conclusões:
+\begin{itemize}[leftmargin=*]
+  \item O banco contém 100 configurações e apenas 20 são reservadas ao teste final; embora o agrupamento evite vazamento, a estimativa de generalização tem variância não desprezível.
+  \item Os dados são sintéticos e refletem as hipóteses e restrições do gerador CCO; os resultados não estabelecem relações causais nem validade clínica.
+  \item As faixas observadas de $Q_{\rm perf}$ (306--699 mL/min) e $N_{\rm term}$ (100--300) delimitam o domínio empiricamente coberto; a extrapolação para outros valores não foi avaliada.
+  \item As correlações de Pearson resumem apenas associações lineares e podem mascarar interações e não linearidades capturadas pelos modelos de árvore.
+\end{itemize}
+
+% --- SEÇÃO 5: CONCLUSÃO E PLANEJAMENTO DA PARTE II ---
+\section{Conclusão e Planejamento da Parte II}
+
+A \textbf{Parte I} do projeto integrador estabeleceu uma base metodológica rigorosa para a análise preditiva das árvores vasculares sintéticas geradas pelo CCO. Constatou-se que:
+\begin{enumerate}[leftmargin=*]
+  \item O protocolo de particionamento agrupado por configuração (\texttt{GroupShuffleSplit}) é imperativo para mensurar a verdadeira capacidade de generalização dos modelos, protegendo o estudo contra vazamento de dados decorrente das sementes estocásticas.
+  \item As grandezas hemodinâmicas e geométricas macroscópicas ($V_{\rm intra}$ e $r_{\rm root}$) são altamente previsíveis a partir de $\Delta P$, $\gamma$, $Q_{\rm perf}$ e $N_{\rm term}$.
+  \item Modelos lineares constituem fortes linhas de base em leitos vasculares contínuos, ao passo que árvores isoladas são vulneráveis a sobreajuste. O XGBoost supera os demais modelos baseados em árvore e é competitivo com a Regressão Linear, especialmente para $r_{\rm root}$; a Regressão Linear permanece a melhor referência para $V_{\rm intra}$.
+\end{enumerate}
+
+\subsection{Direcionamento para a Entrega Final (Parte II)}
+Conforme estipulado no enunciado, o modelo \textbf{XGBoost Regressor} foi selecionado para conduzir a investigação aprofundada de Inteligência Artificial Explicável (XAI) \cite{kamath2021} na Parte II, voltado para o alvo de volume intravascular total ($V_{\rm intra}$). Embora a Regressão Linear tenha obtido o maior $R^2$ no volume, o enunciado requer um modelo de \emph{ensemble}; entre Random Forest e XGBoost, este foi escolhido por seu desempenho superior em ambos os alvos. A análise prevista inclui:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Explicabilidade Global:} Análise de SHAP (\emph{TreeExplainer}) \cite{lundberg2017} com gráficos \emph{beeswarm}, barras e dependência parcial, contrastando com o ranking de \emph{Permutation Feature Importance}.
+  \item \textbf{Explicabilidade Local:} Decomposição em cascata (\emph{waterfall plot}) e explicações via LIME aplicadas sobre árvores de teste com volumes contrastantes.
+  \item \textbf{Estabilidade das Explicações:} Avaliação da sensibilidade das atribuições de importância frente a variações controladas nas partições de treino.
+\end{itemize}
+
+\subsection{Reprodutibilidade e Plataforma Interativa}
+O pipeline é reproduzível a partir de três scripts executados na ordem \texttt{01\_eda.py}, \texttt{02\_modelos.py} e \texttt{03\_avaliacao.py}, localizados em \texttt{scripts/}. As saídas são gravadas em \texttt{resultados/figuras/}, \texttt{resultados/tabelas/} e \texttt{modelos/}. O arquivo \texttt{README.md} descreve a instalação, a estrutura do repositório e os comandos de execução; \texttt{requirements.txt} fixa as versões das bibliotecas. Adicionalmente, o dashboard em Streamlit (\texttt{streamlit run webapp/app.py}) oferece EDA interativo, predição em tempo real e comparador de modelos.
+
+% --- AGRADECIMENTOS ---
+\section*{Agradecimentos}
+Os autores agradecem ao Departamento de Computação (DECOM) e à Universidade Federal de Ouro Preto (UFOP) pela infraestrutura computacional disponibilizada para o desenvolvimento deste projeto.
+
+% --- REFERÊNCIAS BIBLIOGRÁFICAS ---
+\begin{thebibliography}{99}
+  \bibitem{schreiner1993} SCHREINER, W.; BUXBAUM, P. Computer-optimization of vascular trees. \textbf{IEEE Transactions on Biomedical Engineering}, v. 40, n. 5, p. 482--491, 1993.
+  \bibitem{murray1926} MURRAY, C. D. The physiological principle of minimum work: I. The vascular system and the cost of blood volume. \textbf{Proceedings of the National Academy of Sciences}, v. 12, n. 3, p. 207--214, 1926.
+  \bibitem{kamath2021} KAMATH, U.; LIU, J. \textbf{Explainable Artificial Intelligence: An Introduction to Interpretable Machine Learning}. Springer, 2021. DOI: \url{https://doi.org/10.1007/978-3-030-83356-5}.
+  \bibitem{chen2016} CHEN, T.; GUESTRIN, C. XGBoost: A scalable tree boosting system. In: \textbf{ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}, p. 785--794, 2016.
+  \bibitem{lundberg2017} LUNDBERG, S. M.; LEE, S. I. A unified approach to interpreting model predictions. \textbf{Advances in Neural Information Processing Systems (NeurIPS)}, v. 30, 2017.
+\end{thebibliography}
+
+\appendix
+\section{Diagnósticos do Alvo Raio Proximal}
+\label{app:raio}
+As figuras a seguir complementam a análise do alvo $r_{\rm root}$, reproduzindo os diagnósticos de observado vs. previsto e de resíduos para os cinco modelos.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{figuras/obs_vs_pred_raio_root_mm.png}
+  \caption{Valores observados vs. previstos no conjunto de teste para o alvo $r_{\rm root}$ (mm).}
+  \label{fig:obs_pred_raio}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{figuras/residuos_raio_root_mm.png}
+  \caption{Diagnóstico de resíduos (dispersão vs. valor previsto e histograma de densidade) para $r_{\rm root}$.}
+  \label{fig:residuos_raio}
+\end{figure}
+
+\end{document}

@@ -114,13 +114,15 @@ def render_home() -> None:
         "para os quatro parâmetros de entrada.\n"
         "- :material/leaderboard: **Comparador** — métricas de treino/teste, "
         "observado vs. previsto e resíduos.\n"
-        "- :material/hub: **XAI Explorer** — análises globais e locais da Parte II."
+        "- :material/hub: **XAI Explorer** — SHAP global e local, importância "
+        "por permutação, PDP/ICE, LIME e estabilidade das explicações."
     )
 
-    st.info(
-        "A Parte I está implementada. Os módulos de XAI (SHAP, LIME, importância "
-        "por permutação e estabilidade) serão incorporados na entrega final.",
-        icon=":material/schedule:",
+    st.success(
+        "Partes I e II implementadas: modelagem preditiva, explicabilidade "
+        "global (SHAP, permutação, PDP/ICE), explicabilidade local (SHAP "
+        "waterfall e LIME) e análise de estabilidade em folds agrupados.",
+        icon=":material/verified:",
     )
 
 

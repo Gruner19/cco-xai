@@ -1,0 +1,3 @@
+﻿caso,criterio,id_arvore,id_configuracao,seed,volume_observado_mm3,volume_previsto_mm3,deltaP_mmHg,gamma,Q_ml_min,Nterm
+baixo,menor volume observado,269,54,4,379.0438547779677,452.869384765625,35.819900000000004,2.90967,328.01144,100.0
+alto,maior volume observado,156,32,1,855.0487466935742,749.5986938476562,21.757400000000004,2.44301,580.81144,300.0

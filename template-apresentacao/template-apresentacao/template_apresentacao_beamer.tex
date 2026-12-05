@@ -1,0 +1,343 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------------------------------------------------------
+% APRESENTAÇÃO: PROJETO INTEGRADOR CCO-XAI
+% Universidade Federal de Ouro Preto - DECOM
+% ---------------------------------------------------------
+
+% --- PACOTES PRINCIPAIS ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{tcolorbox}
+
+% --- CORES INSTITUCIONAIS / ESTILO UFOP ---
+\definecolor{ufopred}{RGB}{140,29,36}
+\definecolor{deepnavy}{RGB}{20,35,60}
+\definecolor{lightgray}{RGB}{245,247,250}
+\definecolor{darkslate}{RGB}{30,40,50}
+\definecolor{softblue}{RGB}{230,238,247}
+
+% --- TEMA BEAMER ---
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{structure}{fg=ufopred}
+\setbeamercolor{frametitle}{fg=white,bg=ufopred}
+\setbeamercolor{title}{fg=white,bg=ufopred}
+\setbeamercolor{block title}{fg=white,bg=deepnavy}
+\setbeamercolor{block body}{fg=black,bg=lightgray}
+\setbeamercolor{alerted text}{fg=ufopred}
+
+% --- RODAPÉ PERSONALIZADO ---
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.72\paperwidth,ht=2.6ex,dp=1.1ex,leftskip=1.5ex]{author in head/foot}%
+      \textcolor{darkslate}{\textbf{UFOP / DECOM} --- CCO-XAI: Modelagem Preditiva Vascular}
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.28\paperwidth,ht=2.6ex,dp=1.1ex,rightskip=1.5ex plus1fil]{date in head/foot}%
+      \hfill \textcolor{darkslate}{\insertframenumber/\inserttotalframenumber}
+    \end{beamercolorbox}%
+  }%
+}
+
+\newcommand{\checkitem}{\textcolor{ufopred}{$\blacktriangleright$}}
+
+% ---------------------------------------------------------
+% DADOS DA APRESENTAÇÃO
+% ---------------------------------------------------------
+\title[Projeto Integrador CCO-XAI]{Modelagem Preditiva e Explicabilidade em Árvores Arteriais Sintéticas}
+\subtitle{Projeto Integrador CCO-XAI --- Entrega Parcial (Parte I)}
+\author{Gruner Antonio Sánchez Morales \\ \small Orientador: Prof. Rafael Alves Bonfim de Queiroz}
+\institute[UFOP]{Departamento de Computação (DECOM)\\Universidade Federal de Ouro Preto (UFOP)}
+\date{Novembro de 2026}
+
+% ---------------------------------------------------------
+\begin{document}
+
+% 1. SLIDE DE TÍTULO
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% 2. ROTEIRO
+\begin{frame}{Roteiro da Apresentação}
+  \tableofcontents
+\end{frame}
+
+% =========================================================
+\section{Contexto e Problema Científico}
+% =========================================================
+
+\begin{frame}{Contexto Hemodinâmico e o Método CCO}
+\begin{columns}
+\column{0.55\textwidth}
+\begin{block}{O Método CCO (Schreiner \& Buxbaum, 1993)}
+Algoritmo estocástico construtivo para síntese de redes vasculares sob condições fisiológicas:
+\begin{itemize}
+  \item Minimiza trabalho hemodinâmico e volume sanguíneo.
+  \item Respeita a \textbf{Lei de Poiseuille}: $\Delta P = Q \left(\frac{8\eta L}{\pi r^4}\right)$.
+  \item Aplica a \textbf{Lei de Murray}: $r_0^\gamma = r_1^\gamma + r_2^\gamma$.
+\end{itemize}
+\end{block}
+
+\column{0.42\textwidth}
+\begin{alertblock}{Questão Central}
+\small
+Como os parâmetros de entrada ($\Delta P, \gamma, Q_{\rm perf}, N_{\rm term}$) se relacionam com $V_{\rm intra}$ e $r_{\rm root}$, e como diferentes modelos de ML generalizam para configurações não vistas?
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+% =========================================================
+\section{Dados e Análise Exploratória (EDA)}
+% =========================================================
+
+\begin{frame}{Banco de Dados: 500 Árvores Arteriais}
+\begin{columns}
+\column{0.48\textwidth}
+\begin{itemize}
+  \item \textbf{500 árvores} distribuídas em:
+    \begin{itemize}
+      \item \textbf{100 configurações} físicas distintas.
+      \item \textbf{5 sementes estocásticas} por configuração.
+    \end{itemize}
+  \item \textbf{Variáveis de Entrada (4):}
+    \begin{itemize}
+      \item $\Delta P$: Queda de pressão (20 a 40 mmHg).
+      \item $\gamma$: Expoente de Murray (2.10 a 3.00).
+      \item $Q_{\rm perf}$: Vazão total (306 a 699 mL/min).
+      \item $N_{\rm term}$: Segmentos terminais (100 a 300).
+    \end{itemize}
+\end{itemize}
+
+\column{0.48\textwidth}
+\begin{block}{Targets Obrigatórios (Regressão)}
+\begin{itemize}
+  \item \textbf{$V_{\rm intra}$:} Volume intravascular total (379 a 1062 mm$^3$).
+  \item \textbf{$r_{\rm root}$:} Raio do segmento proximal raiz (1.06 a 2.32 mm).
+\end{itemize}
+\end{block}
+
+\begin{alertblock}{Controle Estrito de Vazamento}
+Metadados, sementes e métricas intermediárias da árvore foram excluídos do conjunto preditor.
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Distribuição das Variáveis (Histogramas e KDE)}
+\begin{center}
+\includegraphics[width=0.78\textwidth]{figuras/histogramas_variaveis.png}
+\end{center}
+\end{frame}
+
+\begin{frame}{Correlação Linear de Pearson e Relações Físicas}
+\begin{columns}
+\column{0.48\textwidth}
+\begin{center}
+\includegraphics[width=\textwidth]{figuras/correlacao_heatmap.png}
+\end{center}
+
+\column{0.48\textwidth}
+\begin{block}{Observações Físico-Estatísticas}
+\small
+\begin{itemize}
+  \item \textbf{$V_{\rm intra}$ vs $Q_{\rm perf}$ ($r = 0{,}61$):} maior vazão associa-se a maior volume; $\Delta P$ apresenta associação negativa moderada ($r=-0{,}52$).
+  \item \textbf{$r_{\rm root}$ vs $\gamma$ ($r = -0{,}88$):} o expoente de Murray é o correlato linear dominante do raio no domínio amostrado.
+  \item \textbf{$r_{\rm root}$ vs $Q_{\rm perf}$ ($r=0{,}32$) e $\Delta P$ ($r=-0{,}23$):} associações mais fracas que uma leitura univariada de Poiseuille sugeriria.
+\end{itemize}
+\footnotesize Correlações de Pearson; não implicam causalidade.
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Variabilidade Estocástica entre Sementes}
+\begin{columns}
+\column{0.50\textwidth}
+\begin{center}
+\includegraphics[width=\textwidth]{figuras/comparacao_configuracoes.png}
+\end{center}
+
+\column{0.46\textwidth}
+\begin{block}{Impacto das Sementes Aleatórias}
+\begin{itemize}
+  \item Cada violino representa a distribuição das cinco sementes de uma configuração.
+  \item \textbf{CV intra-configuração}:
+    \begin{itemize}
+      \item Volume: $\approx 1{,}18\%$
+      \item Raio Raiz: $\approx 0{,}19\%$
+    \end{itemize}
+  \item \textbf{Conclusão:} A morfometria macroscópica é predominantemente dominada pelas entradas físicas.
+\end{itemize}
+\end{block}
+\end{columns}
+\end{frame}
+
+% =========================================================
+\section{Protocolo de Validação e Modelos}
+% =========================================================
+
+\begin{frame}{Protocolo de Validação Agrupada (Prevenção de Vazamento)}
+\begin{center}
+\begin{tikzpicture}[
+  block/.style={rectangle, draw=deepnavy, fill=softblue, rounded corners,
+                align=center, font=\small, inner sep=5pt},
+  datablock/.style={block, text width=3.6cm},
+  outblock/.style={block, text width=5.6cm},
+  arrow/.style={thick, ->, >=stealth, color=ufopred, rounded corners=4pt},
+  lbl/.style={font=\scriptsize, color=deepnavy}]
+
+% Nodo de origem (izquierda)
+\node[datablock] (data) at (0,0)
+  {\textbf{500 Árvores CCO}\\100 configurações\\$\times$ 5 sementes};
+
+% Nodos de destino (derecha, apilados)
+\node[outblock] (train) at (8.0,1.1)
+  {\textbf{Treino / Validação (80\%)}\\80 configs (400 árvores)\\Ajuste com \texttt{GroupKFold}(5)};
+\node[outblock] (test) at (8.0,-1.1)
+  {\textbf{Teste Final (20\%)}\\20 configs (100 árvores)\\Intocado até avaliação final};
+
+% Flechas ortogonales: salen por la derecha, se bifurcan y entran por el lado izquierdo
+\draw[arrow] (data.east) -- ++(0.6,0) |- (train.west);
+\draw[arrow] (data.east) -- ++(0.6,0) |- (test.west);
+
+% Etiquetas sobre los tramos horizontales (en el espacio libre entre nodos)
+\node[lbl, above] at (3.8,1.1)  {\texttt{GroupShuffleSplit}};
+\node[lbl, below] at (3.8,-1.1) {Sementes agrupadas};
+\end{tikzpicture}
+\end{center}
+
+\vspace{-0.1cm}
+\begin{block}{Modelos Treinados para Cada Target ($V_{\rm intra}$ e $r_{\rm root}$)}
+\small
+1. \textbf{DummyRegressor} (Média) \quad 2. \textbf{Regressão Linear} \quad 3. \textbf{Árvore de Decisão}\\
+4. \textbf{Random Forest Regressor} \quad 5. \textbf{XGBoost Regressor}
+\end{block}
+\end{frame}
+
+% =========================================================
+\section{Resultados e Discussão}
+% =========================================================
+
+\begin{frame}{Tabela Comparativa de Métricas (Treino vs Teste)}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{llccccc}
+    \toprule
+    \textbf{Target} & \textbf{Modelo} & \textbf{MAE Treino} & \textbf{MAE Teste} & \textbf{RMSE Teste} & \textbf{$R^2$ Treino} & \textbf{$R^2$ Teste} \\
+    \midrule
+    $V_{\rm intra}$ & Dummy & 94.27 & 98.21 & 121.35 & 0.0000 & -0.0158 \\
+    (mm$^3$) & Regressão Linear & 19.76 & \textbf{23.09} & \textbf{28.59} & 0.9510 & \textbf{0.9436} \\
+    & Árvore de Decisão & 8.36 & 57.02 & 70.82 & 0.9892 & 0.6540 \\
+    & Random Forest & 5.66 & 48.89 & 61.27 & 0.9959 & 0.7410 \\
+    & XGBoost & 6.26 & \textbf{37.53} & \textbf{47.22} & 0.9953 & \textbf{0.8462} \\
+    \midrule
+    $r_{\rm root}$ & Dummy & 0.2312 & 0.2659 & 0.3114 & 0.0000 & -0.0042 \\
+    (mm) & Regressão Linear & 0.0447 & 0.0562 & 0.0698 & 0.9608 & 0.9495 \\
+    & Árvore de Decisão & 0.0022 & 0.1158 & 0.1343 & 0.9999 & 0.8131 \\
+    & Random Forest & 0.0171 & 0.0835 & 0.1019 & 0.9930 & 0.8925 \\
+    & XGBoost & 0.0042 & \textbf{0.0522} & \textbf{0.0665} & 0.9996 & \textbf{0.9543} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\end{frame}
+
+\begin{frame}{Comparação de Generalização ($R^2$ no Conjunto de Teste)}
+\begin{center}
+\includegraphics[width=0.72\textwidth]{figuras/comparacao_r2_modelos.png}
+\end{center}
+\end{frame}
+
+\begin{frame}{Observado vs Previsto ($V_{\rm intra}$ no Teste)}
+\begin{center}
+\includegraphics[width=1\textwidth]{figuras/obs_vs_pred_volume_mm3.png}
+\end{center}
+\end{frame}
+
+\begin{frame}{Observado vs Previsto ($r_{\rm root}$ no Teste)}
+\begin{center}
+\includegraphics[width=1\textwidth]{figuras/obs_vs_pred_raio_root_mm.png}
+\end{center}
+\end{frame}
+
+\begin{frame}{Diagnóstico de Resíduos ($V_{\rm intra}$)}
+\begin{center}
+\includegraphics[width=0.82\textwidth]{figuras/residuos_volume_mm3.png}
+\end{center}
+\end{frame}
+
+% =========================================================
+\section{Dashboard Interativo \& Conclusões}
+% =========================================================
+
+\begin{frame}{Plataforma Web Interativa (Streamlit)}
+\begin{columns}
+\column{0.50\textwidth}
+\begin{block}{Funcionalidades Implementadas}
+\begin{itemize}
+  \item \textbf{EDA Interativo:} Filtros dinâmicos e histogramas Plotly.
+  \item \textbf{Predictor em Tempo Real:} Sliders para $\Delta P, \gamma, Q_{\rm perf}, N_{\rm term}$ com inferência imediata.
+  \item \textbf{Análise de Sensibilidade:} Variação paramétrica univariada.
+  \item \textbf{Comparador de Modelos:} Resíduos e Obs vs Previsto.
+  \item \textbf{Gráficos Plotly:} zoom, pan e rótulos com simbologia física.
+\end{itemize}
+\end{block}
+
+\column{0.45\textwidth}
+\begin{center}
+\begin{tcolorbox}[colback=lightgray, colframe=ufopred, title=\textbf{Execução}]
+\centering
+\texttt{streamlit run webapp/app.py}
+\end{tcolorbox}
+\end{center}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Conclusões e Roteiro da Parte II}
+\begin{columns}
+\column{0.48\textwidth}
+\begin{block}{Principais Conclusões (Parte I)}
+\begin{itemize}
+  \item Validação agrupada é essencial para evitar estimativas ilusórias de $R^2$.
+  \item A Regressão Linear tem alta eficácia devido à suavidade das leis físicas.
+  \item Árvores únicas sofrem forte sobreajuste.
+  \item \textbf{XGBoost} é o melhor modelo de árvore ($R^2 = 0{,}85$ volume; $0{,}95$ raio); a Regressão Linear lidera o volume ($R^2 = 0{,}94$).
+  \item Limitações: 100 configurações, dados sintéticos e extrapolação restrita ao domínio observado.
+\end{itemize}
+\end{block}
+
+\column{0.48\textwidth}
+\begin{alertblock}{Roteiro para a Parte II (XAI)}
+\begin{itemize}
+  \item \textbf{SHAP Global:} Beeswarm, barras e dependência.
+  \item \textbf{Permutation Importance:} Perda em teste.
+  \item \textbf{SHAP vs LIME:} Explicações locais para árvores de alto e baixo volume.
+  \item \textbf{Estabilidade:} Rankings entre folds.
+\end{itemize}
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+% SLIDE FINAL
+\begin{frame}
+\centering
+\vspace{1.0cm}
+{\LARGE \textcolor{ufopred}{\textbf{Obrigado!}}}\\[0.5cm]
+{\large Dúvidas e Discussões}\\[0.8cm]
+\small
+\textbf{Plataforma CCO/UFOP} --- Inteligência Artificial Explicável\\
+Departamento de Computação (DECOM)
+\end{frame}
+
+\end{document}

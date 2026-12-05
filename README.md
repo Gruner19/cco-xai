@@ -35,17 +35,21 @@ TP/
 ├── scripts/
 │   ├── 01_eda.py                             # Análise exploratória de dados
 │   ├── 02_modelos.py                         # Treinamento e ajuste dos modelos
-│   └── 03_avaliacao.py                       # Métricas, resíduos e gráficos
+│   ├── 03_avaliacao.py                       # Métricas, resíduos e gráficos
+│   ├── xai_common.py                         # Utilitários compartilhados de XAI
+│   ├── 04_xai_global.py                      # SHAP, permutação e PDP/ICE
+│   ├── 05_xai_local.py                       # SHAP waterfall e LIME (2 casos)
+│   └── 06_xai_estabilidade.py                # Estabilidade em 3 folds agrupados
 ├── modelos/                                  # Modelos serializados (.joblib)
 ├── resultados/
 │   ├── figuras/                              # Gráficos em alta resolução (DPI=150)
-│   └── tabelas/                              # Métricas e resumos (.csv e .tex)
+│   └── tabelas/                              # Métricas, importâncias e resumos (.csv)
 ├── webapp/                                   # Dashboard Web interativo (Streamlit)
 │   ├── app.py                                # Ponto de entrada do dashboard
 │   └── pages/
 │       ├── 1_📊_EDA_Interactivo.py           # Filtros dinâmicos e histogramas
 │       ├── 2_🤖_Predictor.py                 # Sliders e inferência em tempo real
-│       ├── 3_🔍_XAI_Explorer.py              # Explicabilidade SHAP/LIME (Parte II)
+│       ├── 3_🔍_XAI_Explorer.py              # SHAP, LIME, PDP/ICE e estabilidade
 │       └── 4_📈_Comparador.py                # Resíduos, Obs vs Pred e métricas
 ├── template-relatorio/                       # Template LaTeX do relatório preliminar
 ├── template-apresentacao/                    # Template LaTeX da apresentação Beamer
@@ -93,6 +97,29 @@ python scripts/03_avaliacao.py
 ```
 *Saídas em:* `resultados/tabelas/metricas_modelos.csv` e figuras comparativas.
 
+### 4. Explicabilidade Global — Parte II
+Produz SHAP (bar, beeswarm e dependência), importância por permutação no teste e PDP/ICE para o alvo principal (`volume_mm3`, XGBoost), além da importância global de `raio_root_mm`:
+```bash
+python scripts/04_xai_global.py
+```
+*Saídas em:* `resultados/tabelas/xai_shap_*`, `xai_permutacao_*`, `xai_pdp_ice_*`, `xai_ranking_comparacao_volume.csv` e figuras `xai_shap_*`, `xai_permutacao_*`, `xai_pdp_ice_*`, `xai_comparacao_importancia_volume.png`.
+
+### 5. Explicabilidade Local — Parte II
+Seleciona a árvore de menor e a de maior volume no teste final, documenta o critério e gera SHAP waterfall e LIME tabular para cada caso, com tabela comparativa:
+```bash
+python scripts/05_xai_local.py
+```
+*Saídas em:* `xai_casos_locais.csv`, `xai_shap_local_caso_*.csv`, `xai_lime_local_caso_*.csv`, `xai_local_comparacao.csv` e figuras `xai_shap_waterfall_caso_*.png`, `xai_lime_local_caso_*.png`, `xai_local_shap_vs_lime.png`.
+
+### 6. Estabilidade das Explicações — Parte II
+Repete SHAP e permutação em três folds agrupados (`GroupKFold`) do conjunto de desenvolvimento, sem reutilizar o teste final, e compara rankings (posição média e frequência no top-2):
+```bash
+python scripts/06_xai_estabilidade.py
+```
+*Saídas em:* `estabilidade_volume.csv`, `estabilidade_raio.csv`, `estabilidade_*_detalhe.csv` e figuras `xai_estabilidade_volume.png` / `xai_estabilidade_raio.png`.
+
+> **Ordem e dependências:** os scripts 04–06 reutilizam os modelos e a divisão gerados pelo passo 2 (`02_modelos.py`). O passo 3 é independente dos scripts de XAI, mas a ordem 01 → 02 → 03 → 04 → 05 → 06 garante que todas as tabelas e figuras sejam reproduzidas de uma só vez.
+
 ---
 
 ## 🌐 Dashboard Web Interativo (Streamlit)
@@ -104,6 +131,8 @@ streamlit run webapp/app.py
 ```
 
 O aplicativo abrirá automaticamente no navegador em `http://localhost:8501`.
+
+A página **XAI Explorer** reúne as análises da Parte II: SHAP global e local, importância por permutação, PDP/ICE, LIME e estabilidade dos rankings em folds agrupados.
 
 Também pode acessar a versão online em:
 👉 **[CCO-XAI no Streamlit Cloud](https://cco-xai.streamlit.app/)**

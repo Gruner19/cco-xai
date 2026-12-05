@@ -2,9 +2,9 @@
 Projeto_Integrador_CCO_XAI_Enunciado-v2.md
 Projeto_Integrador_CCO_XAI_Enunciado-v2.pdf
 
-# Templates LaTeX do relatorio e da apresentacao
-template-relatorio/
-template-apresentacao/
+# PDFs compilados dos templates (regenerar com latexmk)
+template-relatorio/**/*.pdf
+template-apresentacao/**/*.pdf
 
 # Python
 __pycache__/

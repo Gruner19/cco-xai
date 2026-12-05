@@ -8,6 +8,6 @@ streamlit>=1.45
 plotly>=6.1
 joblib>=1.6
 statsmodels>=0.14.0
-shap>=0.46
-lime>=0.2
+shap==0.54.1
+lime==0.2.0.1
 
