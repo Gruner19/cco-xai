@@ -2,10 +2,6 @@
 Projeto_Integrador_CCO_XAI_Enunciado-v2.md
 Projeto_Integrador_CCO_XAI_Enunciado-v2.pdf
 
-# PDFs compilados dos templates (regenerar com latexmk)
-template-relatorio/**/*.pdf
-template-apresentacao/**/*.pdf
-
 # Instruções locais do agente (não versionar)
 AGENTS.md
 
