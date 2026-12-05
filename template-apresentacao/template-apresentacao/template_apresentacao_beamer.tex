@@ -56,10 +56,10 @@
 % DADOS DA APRESENTAÇÃO
 % ---------------------------------------------------------
 \title[Projeto Integrador CCO-XAI]{Modelagem Preditiva e Explicabilidade em Árvores Arteriais Sintéticas}
-\subtitle{Projeto Integrador CCO-XAI --- Entrega Parcial (Parte I)}
+\subtitle{Projeto Integrador CCO-XAI --- Entrega Final (Partes I e II)}
 \author{Gruner Antonio Sánchez Morales \\ \small Orientador: Prof. Rafael Alves Bonfim de Queiroz}
 \institute[UFOP]{Departamento de Computação (DECOM)\\Universidade Federal de Ouro Preto (UFOP)}
-\date{Novembro de 2026}
+\date{Dezembro de 2026}
 
 % ---------------------------------------------------------
 \begin{document}
@@ -278,6 +278,178 @@ Metadados, sementes e métricas intermediárias da árvore foram excluídos do c
 \end{frame}
 
 % =========================================================
+\section{Explicabilidade (Parte II)}
+% =========================================================
+
+\begin{frame}{Da Predição à Explicação: Estratégia XAI}
+\begin{columns}
+\column{0.52\textwidth}
+\begin{block}{Modelo e Conjunto de Avaliação}
+\begin{itemize}
+  \item \textbf{Modelo:} XGBoost ajustado para $V_{\rm intra}$ (melhor \emph{ensemble}).
+  \item \textbf{Avaliação:} teste final (20 configurações, 100 árvores), nunca usado no ajuste.
+  \item \textbf{Raio:} importância global também analisada.
+\end{itemize}
+\end{block}
+
+\column{0.44\textwidth}
+\begin{block}{Técnicas Aplicadas}
+\begin{itemize}
+  \item \textbf{SHAP} (\emph{TreeExplainer}): bar, beeswarm e dependência.
+  \item \textbf{Permutação}: 30 repetições no teste.
+  \item \textbf{PDP/ICE}: efeito marginal.
+  \item \textbf{LIME}: dois casos locais.
+  \item \textbf{Estabilidade}: 3 folds agrupados.
+\end{itemize}
+\end{block}
+\end{columns}
+\vspace{0.2cm}
+\begin{alertblock}{Interpretação}
+\small SHAP, LIME e permutação descrevem o comportamento do \emph{modelo}; não provam causalidade nem mecanismos físicos do CCO.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{SHAP Global --- Volume Intravascular}
+\begin{columns}
+\column{0.56\textwidth}
+\begin{center}
+\includegraphics[width=\textwidth]{figuras/xai_shap_bar_volume.png}
+\end{center}
+
+\column{0.42\textwidth}
+\begin{block}{Importância média absoluta}
+\small
+\begin{tabular}{lc}
+\toprule
+Entrada & $|\phi|$ (mm$^3$) \\
+\midrule
+$Q_{\rm perf}$ & \textbf{54.02} \\
+$\gamma$ & 39.36 \\
+$\Delta P$ & 37.74 \\
+$N_{\rm term}$ & 22.65 \\
+\bottomrule
+\end{tabular}
+\end{block}
+\begin{itemize}
+  \item $Q_{\rm perf}$ é a entrada dominante.
+  \item $\gamma$ e $\Delta P$ disputam a segunda posição.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{SHAP vs Permutação --- Volume}
+\begin{columns}
+\column{0.52\textwidth}
+\begin{center}
+\includegraphics[width=\textwidth]{figuras/xai_comparacao_importancia_volume.png}
+\end{center}
+
+\column{0.46\textwidth}
+\begin{block}{Concordância e divergência}
+\small
+\begin{itemize}
+  \item \textbf{Concordam:} $Q_{\rm perf}$ é a mais importante ($\Delta{\rm MAE} = 49{,}5$).
+  \item \textbf{Divergem:} $\gamma$ é 2ª em SHAP e 4ª em permutação; $\Delta P$ faz o inverso.
+  \item SHAP reparte contribuições condicionais; a permutação destrói a estrutura conjunta da entrada.
+\end{itemize}
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Efeito Marginal --- Dependência SHAP e PDP/ICE}
+\begin{columns}
+\column{0.48\textwidth}
+\begin{center}
+\includegraphics[width=\textwidth]{figuras/xai_shap_dependencia_Q_ml_min_volume.png}
+\end{center}
+
+\column{0.48\textwidth}
+\begin{center}
+\includegraphics[width=\textwidth]{figuras/xai_pdp_ice_Q_ml_min_volume.png}
+\end{center}
+\end{columns}
+\vspace{-0.1cm}
+\small \textbf{Leitura:} a contribuição de $Q_{\rm perf}$ cresce com a vazão; as curvas ICE revelam heterogeneidade entre árvores, não capturada por um coeficiente linear global.
+\end{frame}
+
+\begin{frame}{Importância Global --- Raio Proximal}
+\begin{columns}
+\column{0.52\textwidth}
+\begin{center}
+\includegraphics[width=\textwidth]{figuras/xai_shap_bar_raio.png}
+\end{center}
+
+\column{0.46\textwidth}
+\begin{block}{Resultados}
+\small
+\begin{tabular}{lcc}
+\toprule
+Entrada & $|\phi|$ (mm) & Rank \\
+\midrule
+$\gamma$ & \textbf{0.220} & 1 \\
+$Q_{\rm perf}$ & 0.051 & 2 \\
+$\Delta P$ & 0.040 & 3 \\
+$N_{\rm term}$ & 0.021 & 4 \\
+\bottomrule
+\end{tabular}
+\end{block}
+\begin{itemize}
+  \item $\gamma$ domina SHAP e permutação.
+  \item Coerente com $r=-0{,}88$ (EDA) e com a Lei de Murray.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Explicações Locais --- SHAP $\times$ LIME}
+\begin{center}
+\includegraphics[width=0.66\textwidth]{figuras/xai_local_shap_vs_lime.png}
+\end{center}
+\vspace{-0.35cm}
+\scriptsize
+\textbf{Caso baixo (árvore 269):} $V_{\rm obs}=379{,}0$; $V_{\rm pred}=452{,}9$\,mm$^3$. Contribuições todas negativas; ranking idêntico em SHAP e LIME.\\
+\textbf{Caso alto (árvore 156):} $V_{\rm obs}=855{,}0$; $V_{\rm pred}=749{,}6$\,mm$^3$. $\Delta P$ lidera; $\gamma$ é o único efeito negativo.
+\end{frame}
+
+\begin{frame}{LIME --- Concordância com Ressalvas}
+\begin{itemize}
+  \item SHAP e LIME concordam no \textbf{sinal} e no \textbf{ranking} principal dos dois casos.
+  \item Magnitudes não são comparáveis: o substituto LIME tem intercepto próprio ($683{,}9$ e $583{,}4$\,mm$^3$).
+  \item $R^2$ local do LIME é baixo ($0{,}43$ e $0{,}26$): a aproximação linear explica só parte do comportamento local.
+  \item LIME é uma \textbf{narrativa local aproximada}, não uma decomposição exata da predição.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Estabilidade das Explicações}
+\begin{columns}
+\column{0.56\textwidth}
+\begin{center}
+\includegraphics[width=\textwidth]{figuras/xai_estabilidade_volume.png}
+\end{center}
+
+\column{0.42\textwidth}
+\begin{block}{3 folds agrupados (80 configurações)}
+\small
+\begin{itemize}
+  \item SHAP: ranking idêntico nos 3 folds.
+  \item Permutação: $Q_{\rm perf}$ sempre no top-2; $\Delta P$ e $\gamma$ alternam.
+  \item Raio: $\gamma$ é 1º em todos os folds e métodos.
+\end{itemize}
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Respostas às Questões Orientadoras}
+\small
+\begin{enumerate}
+  \item \textbf{Parâmetros mais influentes:} $Q_{\rm perf}$ (volume); $\gamma$ (raio).
+  \item \textbf{Complexidade compensa?} XGBoost melhora o raio; no volume, a Regressão Linear ainda lidera.
+  \item \textbf{SHAP vs permutação:} concordam na prioridade máxima; divergem nas posições intermediárias do volume.
+  \item \textbf{SHAP vs LIME:} narrativas locais compatíveis em sinal e ranking, mas magnitudes e fidelidade diferem.
+  \item \textbf{Estabilidade:} conclusões principais robustas; posições intermediárias sensíveis ao método.
+\end{enumerate}
+\end{frame}
+
+% =========================================================
 \section{Dashboard Interativo \& Conclusões}
 % =========================================================
 
@@ -285,11 +457,13 @@ Metadados, sementes e métricas intermediárias da árvore foram excluídos do c
 \begin{columns}
 \column{0.50\textwidth}
 \begin{block}{Funcionalidades Implementadas}
+\small
 \begin{itemize}
   \item \textbf{EDA Interativo:} Filtros dinâmicos e histogramas Plotly.
   \item \textbf{Predictor em Tempo Real:} Sliders para $\Delta P, \gamma, Q_{\rm perf}, N_{\rm term}$ com inferência imediata.
   \item \textbf{Análise de Sensibilidade:} Variação paramétrica univariada.
   \item \textbf{Comparador de Modelos:} Resíduos e Obs vs Previsto.
+  \item \textbf{XAI Explorer:} SHAP, permutação, PDP/ICE, LIME e estabilidade.
   \item \textbf{Gráficos Plotly:} zoom, pan e rótulos com simbologia física.
 \end{itemize}
 \end{block}
@@ -304,29 +478,34 @@ Metadados, sementes e métricas intermediárias da árvore foram excluídos do c
 \end{columns}
 \end{frame}
 
-\begin{frame}{Conclusões e Roteiro da Parte II}
+\begin{frame}{Conclusões}
 \begin{columns}
 \column{0.48\textwidth}
-\begin{block}{Principais Conclusões (Parte I)}
+\begin{block}{Parte I --- Modelagem}
+\small
 \begin{itemize}
-  \item Validação agrupada é essencial para evitar estimativas ilusórias de $R^2$.
-  \item A Regressão Linear tem alta eficácia devido à suavidade das leis físicas.
-  \item Árvores únicas sofrem forte sobreajuste.
-  \item \textbf{XGBoost} é o melhor modelo de árvore ($R^2 = 0{,}85$ volume; $0{,}95$ raio); a Regressão Linear lidera o volume ($R^2 = 0{,}94$).
-  \item Limitações: 100 configurações, dados sintéticos e extrapolação restrita ao domínio observado.
+  \item Validação agrupada evita estimativas ilusórias de $R^2$.
+  \item Regressão Linear lidera o volume ($R^2 = 0{,}94$).
+  \item \textbf{XGBoost} é o melhor modelo de árvore ($R^2 = 0{,}85$ volume; $0{,}95$ raio).
+  \item Limitações: 100 configurações, dados sintéticos e extrapolação restrita.
 \end{itemize}
 \end{block}
 
 \column{0.48\textwidth}
-\begin{alertblock}{Roteiro para a Parte II (XAI)}
+\begin{block}{Parte II --- Explicabilidade}
+\small
 \begin{itemize}
-  \item \textbf{SHAP Global:} Beeswarm, barras e dependência.
-  \item \textbf{Permutation Importance:} Perda em teste.
-  \item \textbf{SHAP vs LIME:} Explicações locais para árvores de alto e baixo volume.
-  \item \textbf{Estabilidade:} Rankings entre folds.
+  \item $Q_{\rm perf}$ domina o volume; $\gamma$ domina o raio.
+  \item SHAP e permutação concordam na prioridade máxima.
+  \item SHAP e LIME dão narrativas locais compatíveis.
+  \item Rankings principais estáveis em 3 folds agrupados.
 \end{itemize}
-\end{alertblock}
+\end{block}
 \end{columns}
+\vspace{0.1cm}
+\begin{alertblock}{Mensagem final}
+\small As explicações descrevem o modelo preditivo e não estabelecem causalidade; a análise conjunta de métodos é mais robusta que qualquer um isoladamente.
+\end{alertblock}
 \end{frame}
 
 % SLIDE FINAL

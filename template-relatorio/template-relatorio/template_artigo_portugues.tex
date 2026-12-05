@@ -54,16 +54,16 @@
 \small
 \textbf{Contexto:} A simulação computacional de leitos vasculares pelo método \emph{Constrained Constructive Optimization} (CCO) gera árvores arteriais sintéticas que minimizam o volume intravascular e a dissipação de energia sob leis hemodinâmicas. Compreender a sensibilidade das propriedades macroscópicas da rede vascular às condições de contorno é essencial para a síntese hemodinâmica não invasiva.
 
-\textbf{Objetivo:} Investigar e contrastar o desempenho de algoritmos de aprendizado de máquina na aproximação das funções $V_{\rm intra} = f(\Delta P, \gamma, Q_{\rm perf}, N_{\rm term})$ e $r_{\rm root} = f(\Delta P, \gamma, Q_{\rm perf}, N_{\rm term})$, avaliando a capacidade de generalização de modelos interpretáveis e de alta complexidade em configurações experimentais não observadas.
+\textbf{Objetivo:} Investigar e contrastar o desempenho de algoritmos de aprendizado de máquina na aproximação das funções $V_{\rm intra} = f(\Delta P, \gamma, Q_{\rm perf}, N_{\rm term})$ e $r_{\rm root} = f(\Delta P, \gamma, Q_{\rm perf}, N_{\rm term})$, avaliando a capacidade de generalização de modelos interpretáveis e de alta complexidade em configurações experimentais não observadas e caracterizando, por técnicas de Inteligência Artificial Explicável (XAI), quais entradas governam as predições do modelo de \emph{ensemble} selecionado.
 
-\textbf{Metodologia:} A partir de um conjunto de 500 árvores (100 configurações experimentais com 5 sementes estocásticas cada), aplicou-se uma validação agrupada estrita (\emph{GroupShuffleSplit}, 80\% treino e 20\% teste, \texttt{random\_state=42}) por configuração para evitar vazamento de dados. Foram treinados cinco regressores: Dummy (baseline), Regressão Linear, Árvore de Decisão, Random Forest e XGBoost; os modelos não lineares tiveram hiperparâmetros ajustados por validação cruzada agrupada (\emph{GroupKFold}, 5 folds).
+\textbf{Metodologia:} A partir de um conjunto de 500 árvores (100 configurações experimentais com 5 sementes estocásticas cada), aplicou-se uma validação agrupada estrita (\emph{GroupShuffleSplit}, 80\% treino e 20\% teste, \texttt{random\_state=42}) por configuração para evitar vazamento de dados. Foram treinados cinco regressores: Dummy (baseline), Regressão Linear, Árvore de Decisão, Random Forest e XGBoost; os modelos não lineares tiveram hiperparâmetros ajustados por validação cruzada agrupada (\emph{GroupKFold}, 5 folds). Na Parte II, o XGBoost de volume foi examinado com SHAP (\emph{TreeExplainer}), importância por permutação, PDP/ICE e LIME, e a estabilidade das explicações foi avaliada em três folds agrupados do conjunto de desenvolvimento.
 
-\textbf{Resultados:} A Regressão Linear apresentou alta consistência e generalização ($R^2 = 0{,}9436$ no teste para volume e $R^2 = 0{,}9495$ para raio proximal), refletindo a suavidade global das leis de Poiseuille e Murray. Entre os modelos não lineares, o XGBoost foi o melhor ($R^2 = 0{,}8462$ para volume; $R^2 = 0{,}9543$ e ${\rm MAE} = 0{,}0522$\,mm para raio), superando a Árvore de Decisão ($R^2 = 0{,}6540$) e o Random Forest ($R^2 = 0{,}7410$) no volume. Ainda que a Regressão Linear lidere o volume, o XGBoost foi selecionado para a Parte II por ser o melhor \emph{ensemble} e atender ao requisito de explicabilidade sobre um modelo de maior complexidade.
+\textbf{Resultados:} A Regressão Linear apresentou alta consistência e generalização ($R^2 = 0{,}9436$ no teste para volume e $R^2 = 0{,}9495$ para raio proximal), refletindo a suavidade global das leis de Poiseuille e Murray. Entre os modelos não lineares, o XGBoost foi o melhor ($R^2 = 0{,}8462$ para volume; $R^2 = 0{,}9543$ e ${\rm MAE} = 0{,}0522$\,mm para raio). A análise XAI mostrou que $Q_{\rm perf}$ é a entrada mais importante para o volume em SHAP ($|\phi| = 54{,}0$\,mm$^3$) e em permutação ($\Delta{\rm MAE} = 49{,}5$\,mm$^3$); $\gamma$ ocupa a segunda posição em SHAP mas cai para a última em permutação, evidenciando o efeito da correlação e das interações entre entradas. Para o raio, $\gamma$ domina ambos os métodos ($|\phi| = 0{,}220$\,mm; $\Delta{\rm MAE} = 0{,}243$\,mm). As explicações locais de SHAP e LIME concordaram no sinal das contribuições principais, e os rankings de volume mantiveram-se estáveis nos três folds agrupados.
 
-\textbf{Conclusão:} A modelagem tabular reproduz com alta acurácia as grandezas vasculares sintéticas. A Regressão Linear e o XGBoost demonstraram robustez superior; a primeira lidera o volume, enquanto o XGBoost é o melhor modelo baseado em árvore e o melhor no raio. O XGBoost foi selecionado para a investigação de explicabilidade pós-hoc (SHAP e LIME) na Parte II por atender ao requisito de um modelo de \emph{ensemble} e permitir contrastar explicações com a base linear.
+\textbf{Conclusão:} A modelagem tabular reproduz com alta acurácia as grandezas vasculares sintéticas. A Regressão Linear e o XGBoost demonstraram robustez superior; a primeira lidera o volume, enquanto o XGBoost é o melhor modelo baseado em árvore e o melhor no raio. As técnicas de XAI confirmaram $Q_{\rm perf}$ e $\gamma$ como os principais motores das predições de volume e raio, respectivamente, com rankings globalmente estáveis. As explicações descrevem o comportamento do modelo e não estabelecem relações causais.
 
 \vspace{0.2cm}
-\textbf{Palavras-Chave:} Modelagem Vascular; Método CCO; Inteligência Artificial Explicável; Regressão Tabular; Lei de Murray; Generalização Agrupada.
+\textbf{Palavras-Chave:} Modelagem Vascular; Método CCO; Inteligência Artificial Explicável; SHAP; LIME; Regressão Tabular; Lei de Murray; Generalização Agrupada.
 \end{tcolorbox}
 
 \vspace{0.3cm}
@@ -266,26 +266,210 @@ O estudo possui limitações que delimitam o alcance das conclusões:
   \item As correlações de Pearson resumem apenas associações lineares e podem mascarar interações e não linearidades capturadas pelos modelos de árvore.
 \end{itemize}
 
-% --- SEÇÃO 5: CONCLUSÃO E PLANEJAMENTO DA PARTE II ---
-\section{Conclusão e Planejamento da Parte II}
+% --- SEÇÃO 5: METODOLOGIA DE EXPLICABILIDADE (PARTE II) ---
+\section{Metodologia de Explicabilidade (Parte II)}\label{sec:xai_metodo}
 
-A \textbf{Parte I} do projeto integrador estabeleceu uma base metodológica rigorosa para a análise preditiva das árvores vasculares sintéticas geradas pelo CCO. Constatou-se que:
+A Parte II investiga \emph{por que} o modelo preditivo produz suas estimativas. Conforme o enunciado, o \textbf{XGBoost Regressor} ajustado para $V_{\rm intra}$ foi adotado como modelo de referência por ser o melhor \emph{ensemble} e por permitir explicabilidade pós-hoc sobre um modelo de maior complexidade. Todas as explicações foram calculadas no conjunto de teste final (20 configurações, 100 árvores), que não participou do ajuste nem da seleção de hiperparâmetros. Para $r_{\rm root}$, exigiu-se ao menos uma análise de importância global, também reportada.
+
+\subsection{SHAP}
+O SHAP (\emph{SHapley Additive exPlanations}) atribui a cada predição uma decomposição aditiva em que a contribuição $\phi_j$ de cada entrada $j$ provém dos valores de Shapley da teoria dos jogos cooperativos \cite{lundberg2017}. Para modelos de árvore, o \emph{TreeExplainer} calcula esses valores em tempo polinomial \cite{lundberg2020}. A predição é expressa como
+\begin{equation}
+  f(x) = \phi_0 + \sum_{j=1}^{4} \phi_j(x),
+  \label{eq:shap}
+\end{equation}
+em que $\phi_0 = \mathbb{E}[f(X)]$ é a predição média do modelo. A importância global foi resumida pelo $|\phi_j|$ médio sobre as 100 árvores; direção e dispersão foram visualizadas em gráficos \emph{beeswarm} e de dependência.
+
+\subsection{Importância por Permutação}
+A importância por permutação mede a perda de desempenho quando uma entrada tem seus valores embaralhados, quebrando sua associação com o alvo \cite{breiman2001}. Para cada entrada, repetiu-se a permutação 30 vezes no teste e registraram-se a média e o desvio do aumento do MAE. Diferentemente do SHAP, essa medida é definida diretamente sobre o erro do modelo e não reparte contribuições entre entradas correlacionadas.
+
+\subsection{PDP, ICE e ALE}
+Os gráficos de dependência parcial (PDP) mostram o efeito marginal médio de uma entrada sobre a predição, enquanto as curvas ICE (\emph{Individual Conditional Expectation}) revelam a heterogeneidade desse efeito entre instâncias \cite{friedman2001}. Foram gerados PDP/ICE para as três entradas mais relevantes nos dois rankings.
+
+\subsection{LIME}
+O LIME (\emph{Local Interpretable Model-agnostic Explanations}) aproxima o modelo, em torno de uma instância, por um substituto linear esparso ajustado sobre perturbações locais \cite{ribeiro2016}. Aplicou-se o LIME tabular aos dois casos do teste, com as mesmas quatro entradas, e compararam-se pesos e sinais com os valores SHAP locais.
+
+\subsection{Estabilidade das Explicações}
+Para avaliar a repetibilidade, o conjunto de desenvolvimento (80 configurações) foi repartido em três folds agrupados (\texttt{GroupKFold}, $k=3$). Em cada fold, um novo XGBoost com os hiperparâmetros já ajustados foi treinado e SHAP e permutação foram recalculados no fold de validação. Compararam-se a posição média, o desvio do ranking e a frequência com que cada entrada permanece no top-2. O teste final não foi reutilizado nessa etapa.
+
+% --- SEÇÃO 6: RESULTADOS DE EXPLICABILIDADE (PARTE II) ---
+\section{Resultados de Explicabilidade (Parte II)}\label{sec:xai_resultados}
+
+\subsection{Importância Global para o Volume}
+A Tabela~\ref{tab:importancia_volume} consolida as importâncias SHAP e por permutação para $V_{\rm intra}$.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Importância global das entradas para $V_{\rm intra}$ (XGBoost, teste final, $N=100$).}
+  \label{tab:importancia_volume}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Entrada} & \textbf{$|\phi|$ médio (mm$^3$)} & \textbf{Rank SHAP} & \textbf{$\Delta$MAE (mm$^3$)} & \textbf{Rank perm.} \\
+    \midrule
+    $Q_{\rm perf}$ & 54.02 & 1 & $49.54 \pm 5.07$ & 1 \\
+    $\gamma$ & 39.36 & 2 & $18.42 \pm 3.65$ & 4 \\
+    $\Delta P$ & 37.74 & 3 & $33.82 \pm 4.07$ & 2 \\
+    $N_{\rm term}$ & 22.65 & 4 & $20.85 \pm 1.94$ & 3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+A vazão de perfusão $Q_{\rm perf}$ lidera ambos os rankings: seu $|\phi|$ médio é $54{,}0$\,mm$^3$ e sua permutação eleva o MAE em $49{,}5 \pm 5{,}1$\,mm$^3$. O resultado é fisicamente plausível, pois a vazão impõe a demanda volumétrica da rede e aparece de forma dominante na relação de Poiseuille. As duas técnicas, contudo, divergem nas posições intermediárias: $\gamma$ é a segunda entrada em SHAP ($39{,}4$\,mm$^3$), mas a última em permutação ($18{,}4$\,mm$^3$), enquanto $\Delta P$ ocupa a posição inversa (terceira em SHAP, segunda em permutação). A Figura~\ref{fig:comp_importancia} torna a discordância explícita.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figuras/xai_comparacao_importancia_volume.png}
+  \caption{Comparação dos rankings normalizados de SHAP e de permutação para $V_{\rm intra}$.}
+  \label{fig:comp_importancia}
+\end{figure}
+
+A explicação para a discordância está na definição de cada método. O SHAP reparte a contribuição \emph{condicionalmente ao modelo}, de modo que uma entrada pode receber crédito por efeitos que compartilha com outras; a permutação, ao substituir uma coluna por valores embaralhados, avalia a perda de erro de uma configuração que pode se tornar fisicamente incoerente. No domínio amostrado as quatro entradas são praticamente independentes (correlações de Pearson entre $-0{,}08$ e $0{,}04$), mas o modelo pode explorar interações não lineares que a permutação univariada não isola da mesma forma. Assim, a leitura conjunta dos dois rankings é mais informativa do que qualquer um isoladamente: $Q_{\rm perf}$ é inequivocamente a entrada dominante, e a ordem das demais depende do critério.
+
+\subsection{Dependência, PDP e ICE}
+A Figura~\ref{fig:shap_dep} mostra a dependência SHAP de $Q_{\rm perf}$ e $\gamma$. Para $Q_{\rm perf}$, a contribuição cresce de forma aproximadamente monotônica com o valor da entrada, com dispersão moderada; para $\gamma$, a relação é decrescente e mais ruidosa, coerente com o papel do expoente de Murray na redução do volume.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/xai_shap_dependencia_Q_ml_min_volume.png}
+  \end{minipage}\hfill
+  \begin{minipage}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/xai_shap_dependencia_gamma_volume.png}
+  \end{minipage}
+  \caption{Dependência SHAP para $Q_{\rm perf}$ (esquerda) e $\gamma$ (direita) no alvo $V_{\rm intra}$.}
+  \label{fig:shap_dep}
+\end{figure}
+
+A Figura~\ref{fig:pdp_q} apresenta o PDP e as curvas ICE de $Q_{\rm perf}$. O efeito médio é crescente e aproximadamente linear, mas a dispersão das curvas individuais indica que a sensibilidade ao volume não é idêntica para todas as árvores: em valores baixos de vazão, o espalhamento das ICE é maior, sugerindo que outras entradas modulam a resposta. Essa heterogeneidade é justamente o que um coeficiente linear global não captura e o que o modelo de árvore explora.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figuras/xai_pdp_ice_Q_ml_min_volume.png}
+  \caption{PDP (linha espessa) e curvas ICE (linhas finas) para $Q_{\rm perf}$ no alvo $V_{\rm intra}$.}
+  \label{fig:pdp_q}
+\end{figure}
+
+\subsection{Importância Global para o Raio}
+Para $r_{\rm root}$, a Tabela~\ref{tab:importancia_raio} e a Figura~\ref{fig:shap_raio} mostram um quadro bem mais concentrado. $\gamma$ domina com folga em SHAP ($|\phi| = 0{,}220$\,mm) e em permutação ($\Delta{\rm MAE} = 0{,}243$\,mm), seguido por $Q_{\rm perf}$ e $\Delta P$ com importâncias cerca de quatro a cinco vezes menores. A dominância de $\gamma$ é coerente com a correlação linear de $-0{,}88$ observada na EDA e com a Lei de Murray, na qual o expoente controla diretamente a razão entre raios em cada bifurcação.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Importância global das entradas para $r_{\rm root}$ (XGBoost, teste final, $N=100$).}
+  \label{tab:importancia_raio}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Entrada} & \textbf{$|\phi|$ médio (mm)} & \textbf{Rank SHAP} & \textbf{$\Delta$MAE (mm)} & \textbf{Rank perm.} \\
+    \midrule
+    $\gamma$ & 0.2200 & 1 & $0.2433 \pm 0.0207$ & 1 \\
+    $Q_{\rm perf}$ & 0.0512 & 2 & $0.0489 \pm 0.0045$ & 2 \\
+    $\Delta P$ & 0.0395 & 3 & $0.0334 \pm 0.0042$ & 3 \\
+    $N_{\rm term}$ & 0.0212 & 4 & $0.0155 \pm 0.0021$ & 4 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figuras/xai_shap_bar_raio.png}
+  \caption{Importância média absoluta de SHAP para $r_{\rm root}$.}
+  \label{fig:shap_raio}
+\end{figure}
+
+\subsection{Explicações Locais: SHAP e LIME}
+Os dois casos foram escolhidos por critério objetivo: a árvore de \emph{menor} e a de \emph{maior} volume observado entre as 100 árvores do teste final (Tabela~\ref{tab:casos}).
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \caption{Casos locais do teste final: entradas, volume observado e previsto.}
+  \label{tab:casos}
+  \begin{tabular}{lccccccccc}
+    \toprule
+    \textbf{Caso} & \textbf{Árvore} & \textbf{Config.} & \textbf{Seed} & \textbf{$\Delta P$} & \textbf{$\gamma$} & \textbf{$Q_{\rm perf}$} & \textbf{$N_{\rm term}$} & \textbf{$V_{\rm obs}$} & \textbf{$V_{\rm pred}$} \\
+    \midrule
+    Baixo & 269 & 54 & 4 & 35.82 & 2.910 & 328.01 & 100 & 379.04 & 452.87 \\
+    Alto & 156 & 32 & 1 & 21.76 & 2.443 & 580.81 & 300 & 855.05 & 749.60 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+O caso baixo (árvore 269, $V_{\rm obs} = 379{,}0$\,mm$^3$) combina $\Delta P$ alto, $\gamma$ alto, $Q_{\rm perf}$ baixo e $N_{\rm term}$ mínimo; o modelo prevê $452{,}9$\,mm$^3$. O caso alto (árvore 156, $V_{\rm obs} = 855{,}0$\,mm$^3$) combina $\Delta P$ baixo, $\gamma$ intermediário, $Q_{\rm perf}$ alto e $N_{\rm term}$ máximo; o modelo prevê $749{,}6$\,mm$^3$.
+
+A Figura~\ref{fig:local_comp} compara as atribuições locais. No caso baixo, SHAP e LIME concordam no sinal negativo de todas as entradas e no \emph{ranking}: $Q_{\rm perf}$ é a maior contribuição ($-78{,}8$ em SHAP; $-105{,}7$ em LIME), seguida por $\Delta P$, $\gamma$ e $N_{\rm term}$. No caso alto, ambos atribuem a maior contribuição positiva a $\Delta P$ ($+68{,}9$ em SHAP; $+97{,}2$ em LIME) e o único efeito negativo a $\gamma$; $Q_{\rm perf}$ e $N_{\rm term}$ contribuem positivamente. A concordância qualitativa é, portanto, alta.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figuras/xai_local_shap_vs_lime.png}
+  \caption{Comparação local entre SHAP e LIME para os casos de menor e maior volume do teste.}
+  \label{fig:local_comp}
+\end{figure}
+
+As magnitudes, porém, não são diretamente comparáveis: os pesos do LIME são maiores porque o substituto linear possui intercepto próprio ($683{,}9$ e $583{,}4$\,mm$^3$), distinto de $\mathbb{E}[f(X)] = 627{,}7$\,mm$^3$ usado pelo SHAP. Além disso, o $R^2$ local do LIME é baixo ($0{,}43$ no caso baixo e $0{,}26$ no caso alto), o que indica que a aproximação linear explica apenas parte do comportamento do XGBoost na vizinhança dessas instâncias. O LIME deve ser lido, portanto, como uma narrativa local aproximada, e não como uma decomposição exata da predição.
+
+\subsection{Estabilidade das Explicações}
+A Tabela~\ref{tab:estab_volume} e a Figura~\ref{fig:estab_volume} resumem os três folds agrupados para $V_{\rm intra}$. O ranking SHAP é perfeitamente estável: $Q_{\rm perf}$ é sempre primeiro, $\Delta P$ segundo, $\gamma$ terceiro e $N_{\rm term}$ quarto. A permutação é menos estável nas posições intermediárias: $Q_{\rm perf}$ permanece no top-2 em todos os folds, mas $\Delta P$ e $\gamma$ alternam entre a segunda e a terceira posição. A frequência no top-2 sintetiza essa diferença: $Q_{\rm perf}$ e $\Delta P$ aparecem em 100\% dos folds no top-2 SHAP, enquanto na permutação apenas $Q_{\rm perf}$ mantém 100\%.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Estabilidade dos rankings para $V_{\rm intra}$ em três folds agrupados do conjunto de desenvolvimento.}
+  \label{tab:estab_volume}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Entrada} & \textbf{Rank SHAP médio} & \textbf{Freq. top-2 SHAP} & \textbf{Rank perm. médio} & \textbf{Freq. top-2 perm.} \\
+    \midrule
+    $Q_{\rm perf}$ & 1.00 & 100\% & 1.33 & 100\% \\
+    $\Delta P$ & 2.00 & 100\% & 2.00 & 67\% \\
+    $\gamma$ & 3.00 & 0\% & 2.67 & 33\% \\
+    $N_{\rm term}$ & 4.00 & 0\% & 4.00 & 0\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\textwidth]{figuras/xai_estabilidade_volume.png}
+  \caption{Rankings de SHAP e de permutação por fold agrupado para $V_{\rm intra}$.}
+  \label{fig:estab_volume}
+\end{figure}
+
+Para $r_{\rm root}$, a estabilidade é ainda mais clara: $\gamma$ é a primeira entrada nos três folds e nos dois métodos, com $Q_{\rm perf}$ em segundo e $\Delta P$ em terceiro (Figura~\ref{fig:estab_raio}, Apêndice~\ref{app:xai}). Assim, a conclusão de que $\gamma$ governa o raio proximal é robusta à repartição do conjunto de desenvolvimento.
+
+\subsection{Síntese e Respostas às Questões Orientadoras}
 \begin{enumerate}[leftmargin=*]
-  \item O protocolo de particionamento agrupado por configuração (\texttt{GroupShuffleSplit}) é imperativo para mensurar a verdadeira capacidade de generalização dos modelos, protegendo o estudo contra vazamento de dados decorrente das sementes estocásticas.
-  \item As grandezas hemodinâmicas e geométricas macroscópicas ($V_{\rm intra}$ e $r_{\rm root}$) são altamente previsíveis a partir de $\Delta P$, $\gamma$, $Q_{\rm perf}$ e $N_{\rm term}$.
-  \item Modelos lineares constituem fortes linhas de base em leitos vasculares contínuos, ao passo que árvores isoladas são vulneráveis a sobreajuste. O XGBoost supera os demais modelos baseados em árvore e é competitivo com a Regressão Linear, especialmente para $r_{\rm root}$; a Regressão Linear permanece a melhor referência para $V_{\rm intra}$.
+  \item \textbf{Quais parâmetros mais influenciam?} Para $V_{\rm intra}$, $Q_{\rm perf}$ é dominante e $\Delta P$ e $\gamma$ disputam a segunda posição conforme o método. Para $r_{\rm root}$, $\gamma$ é dominante em todos os cenários.
+  \item \textbf{Modelo complexo compensa a perda de transparência?} No volume, a Regressão Linear ainda é superior em $R^2$; o XGBoost é escolhido por ser o melhor \emph{ensemble} e por permitir explicabilidade pós-hoc. No raio, o XGBoost é o melhor modelo. O ganho sobre a Regressão Linear é modesto no volume e relevante no raio.
+  \item \textbf{SHAP e permutação concordam?} Concordam na prioridade máxima ($Q_{\rm perf}$ para volume; $\gamma$ para raio) e divergem nas posições intermediárias do volume, devido à forma como cada método lida com dependências e interações.
+  \item \textbf{SHAP e LIME oferecem narrativas compatíveis?} Sim, nos dois casos há concordância de sinal e de ranking principal, mas as magnitudes e o intercepto diferem; o baixo $R^2$ local do LIME limita a confiança na aproximação.
+  \item \textbf{As explicações são estáveis?} Sim para as conclusões principais, especialmente para $Q_{\rm perf}$ (volume) e $\gamma$ (raio); as posições intermediárias do volume são sensíveis ao método e ao fold.
 \end{enumerate}
 
-\subsection{Direcionamento para a Entrega Final (Parte II)}
-Conforme estipulado no enunciado, o modelo \textbf{XGBoost Regressor} foi selecionado para conduzir a investigação aprofundada de Inteligência Artificial Explicável (XAI) \cite{kamath2021} na Parte II, voltado para o alvo de volume intravascular total ($V_{\rm intra}$). Embora a Regressão Linear tenha obtido o maior $R^2$ no volume, o enunciado requer um modelo de \emph{ensemble}; entre Random Forest e XGBoost, este foi escolhido por seu desempenho superior em ambos os alvos. A análise prevista inclui:
-\begin{itemize}[leftmargin=*]
-  \item \textbf{Explicabilidade Global:} Análise de SHAP (\emph{TreeExplainer}) \cite{lundberg2017} com gráficos \emph{beeswarm}, barras e dependência parcial, contrastando com o ranking de \emph{Permutation Feature Importance}.
-  \item \textbf{Explicabilidade Local:} Decomposição em cascata (\emph{waterfall plot}) e explicações via LIME aplicadas sobre árvores de teste com volumes contrastantes.
-  \item \textbf{Estabilidade das Explicações:} Avaliação da sensibilidade das atribuições de importância frente a variações controladas nas partições de treino.
-\end{itemize}
+% --- SEÇÃO 7: CONCLUSÃO ---
+\section{Conclusão}\label{sec:conclusao}
+
+A \textbf{Parte I} estabeleceu uma base metodológica rigorosa para a análise preditiva das árvores vasculares sintéticas geradas pelo CCO. Constatou-se que:
+\begin{enumerate}[leftmargin=*]
+  \item O particionamento agrupado por configuração (\texttt{GroupShuffleSplit}) é imperativo para mensurar a verdadeira capacidade de generalização, protegendo o estudo contra vazamento decorrente das sementes estocásticas.
+  \item As grandezas $V_{\rm intra}$ e $r_{\rm root}$ são altamente previsíveis a partir de $\Delta P$, $\gamma$, $Q_{\rm perf}$ e $N_{\rm term}$.
+  \item Modelos lineares são fortes linhas de base em leitos vasculares contínuos, enquanto árvores isoladas são vulneráveis a sobreajuste. O XGBoost supera os demais modelos baseados em árvore e é competitivo com a Regressão Linear, especialmente para $r_{\rm root}$.
+\end{enumerate}
+
+A \textbf{Parte II} acrescentou a dimensão de explicabilidade. Os resultados mostram que:
+\begin{enumerate}[leftmargin=*]
+  \item $Q_{\rm perf}$ é a entrada mais importante para o volume, tanto em SHAP quanto em permutação, e permanece no topo em todos os folds agrupados.
+  \item $\gamma$ é a entrada dominante para o raio proximal, com ampla margem sobre as demais e estabilidade total entre folds.
+  \item SHAP e permutação concordam na prioridade máxima, mas divergem nas posições intermediárias do volume; a discordância é informativa e decorre das definições distintas dos métodos.
+  \item SHAP e LIME produzem narrativas locais compatíveis em sinal e ranking, embora as magnitudes não sejam diretamente comparáveis e o LIME apresente baixo $R^2$ local.
+\end{enumerate}
+
+Em conjunto, os resultados respondem às questões orientadoras do enunciado: o modelo de \emph{ensemble} melhora o raio e aproxima-se da Regressão Linear no volume; as explicações globais são estáveis nas conclusões principais; e as narrativas locais são qualitativamente coerentes. É importante reforçar que SHAP, LIME e permutação descrevem o \emph{comportamento do modelo preditivo} e não provam relações causais nem mecanismos físicos do CCO. As limitações incluem o tamanho reduzido do teste (20 configurações), a natureza sintética dos dados, o domínio restrito de extrapolação e a baixa fidelidade local do LIME.
 
 \subsection{Reprodutibilidade e Plataforma Interativa}
-O pipeline é reproduzível a partir de três scripts executados na ordem \texttt{01\_eda.py}, \texttt{02\_modelos.py} e \texttt{03\_avaliacao.py}, localizados em \texttt{scripts/}. As saídas são gravadas em \texttt{resultados/figuras/}, \texttt{resultados/tabelas/} e \texttt{modelos/}. O arquivo \texttt{README.md} descreve a instalação, a estrutura do repositório e os comandos de execução; \texttt{requirements.txt} fixa as versões das bibliotecas. Adicionalmente, o dashboard em Streamlit (\texttt{streamlit run webapp/app.py}) oferece EDA interativo, predição em tempo real e comparador de modelos.
+O pipeline é reproduzível a partir de seis scripts executados na ordem \texttt{01\_eda.py}, \texttt{02\_modelos.py}, \texttt{03\_avaliacao.py}, \texttt{04\_xai\_global.py}, \texttt{05\_xai\_local.py} e \texttt{06\_xai\_estabilidade.py}, localizados em \texttt{scripts/}. As saídas são gravadas em \texttt{resultados/figuras/}, \texttt{resultados/tabelas/} e \texttt{modelos/}. O arquivo \texttt{README.md} descreve a instalação, a estrutura do repositório e os comandos de execução; \texttt{requirements.txt} fixa as versões das bibliotecas. O dashboard em Streamlit (\texttt{streamlit run webapp/app.py}) oferece EDA interativo, predição em tempo real, comparador de modelos e a página \emph{XAI Explorer}, que reúne as análises globais, locais e de estabilidade.
 
 % --- AGRADECIMENTOS ---
 \section*{Agradecimentos}
@@ -298,6 +482,10 @@ Os autores agradecem ao Departamento de Computação (DECOM) e à Universidade F
   \bibitem{kamath2021} KAMATH, U.; LIU, J. \textbf{Explainable Artificial Intelligence: An Introduction to Interpretable Machine Learning}. Springer, 2021. DOI: \url{https://doi.org/10.1007/978-3-030-83356-5}.
   \bibitem{chen2016} CHEN, T.; GUESTRIN, C. XGBoost: A scalable tree boosting system. In: \textbf{ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}, p. 785--794, 2016.
   \bibitem{lundberg2017} LUNDBERG, S. M.; LEE, S. I. A unified approach to interpreting model predictions. \textbf{Advances in Neural Information Processing Systems (NeurIPS)}, v. 30, 2017.
+  \bibitem{lundberg2020} LUNDBERG, S. M.; ERION, G.; CHEN, H. et al. From local explanations to global understanding with explainable AI for trees. \textbf{Nature Machine Intelligence}, v. 2, n. 1, p. 56--67, 2020.
+  \bibitem{ribeiro2016} RIBEIRO, M. T.; SINGH, S.; GUESTRIN, C. ``Why should I trust you?'': Explaining the predictions of any classifier. In: \textbf{ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}, p. 1135--1144, 2016.
+  \bibitem{friedman2001} FRIEDMAN, J. H. Greedy function approximation: a gradient boosting machine. \textbf{Annals of Statistics}, v. 29, n. 5, p. 1189--1232, 2001.
+  \bibitem{breiman2001} BREIMAN, L. Random forests. \textbf{Machine Learning}, v. 45, n. 1, p. 5--32, 2001.
 \end{thebibliography}
 
 \appendix
@@ -317,6 +505,89 @@ As figuras a seguir complementam a análise do alvo $r_{\rm root}$, reproduzindo
   \includegraphics[width=0.88\textwidth]{figuras/residuos_raio_root_mm.png}
   \caption{Diagnóstico de resíduos (dispersão vs. valor previsto e histograma de densidade) para $r_{\rm root}$.}
   \label{fig:residuos_raio}
+\end{figure}
+
+\section{Figuras Complementares de Explicabilidade}
+\label{app:xai}
+As figuras a seguir complementam as análises da Parte II, com os gráficos \emph{beeswarm}, de dependência, PDP/ICE adicionais, explicações locais individuais e a estabilidade do alvo raio.
+
+\subsection*{SHAP global}
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/xai_shap_beeswarm_volume.png}
+    \caption{\raggedright Beeswarm de SHAP para $V_{\rm intra}$.}
+    \label{fig:bee_volume}
+  \end{minipage}\hfill
+  \begin{minipage}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/xai_shap_beeswarm_raio.png}
+    \caption{\raggedright Beeswarm de SHAP para $r_{\rm root}$.}
+    \label{fig:bee_raio}
+  \end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/xai_pdp_ice_deltaP_mmHg_volume.png}
+  \end{minipage}\hfill
+  \begin{minipage}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/xai_pdp_ice_gamma_volume.png}
+  \end{minipage}
+  \caption{PDP e curvas ICE para $\Delta P$ (esquerda) e $\gamma$ (direita) no alvo $V_{\rm intra}$.}
+  \label{fig:pdp_extras}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figuras/xai_permutacao_raio.png}
+  \caption{Importância por permutação para $r_{\rm root}$.}
+  \label{fig:perm_raio}
+\end{figure}
+
+\subsection*{Explicações locais}
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/xai_shap_waterfall_caso_baixo.png}
+    \caption{\raggedright SHAP waterfall do caso baixo (árvore 269).}
+    \label{fig:wf_baixo}
+  \end{minipage}\hfill
+  \begin{minipage}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/xai_shap_waterfall_caso_alto.png}
+    \caption{\raggedright SHAP waterfall do caso alto (árvore 156).}
+    \label{fig:wf_alto}
+  \end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/xai_lime_local_caso_baixo.png}
+    \caption{\raggedright LIME do caso baixo (árvore 269).}
+    \label{fig:lime_baixo}
+  \end{minipage}\hfill
+  \begin{minipage}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/xai_lime_local_caso_alto.png}
+    \caption{\raggedright LIME do caso alto (árvore 156).}
+    \label{fig:lime_alto}
+  \end{minipage}
+\end{figure}
+
+\subsection*{Estabilidade}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\textwidth]{figuras/xai_estabilidade_raio.png}
+  \caption{Rankings de SHAP e de permutação por fold agrupado para $r_{\rm root}$.}
+  \label{fig:estab_raio}
 \end{figure}
 
 \end{document}
